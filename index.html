@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>股海 · 增量</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ══════════════ 顶部 HUD ══════════════ -->
+<header id="hud">
+  <div class="hud-left">
+    <div class="logo">股海</div>
+    <div class="lv-badge">
+      <span class="lv-num">Lv.<b id="hud-level">0</b></span>
+      <span class="lv-title" id="hud-title">散户</span>
+    </div>
+    <div class="lv-bar-wrap" title="声望进度">
+      <div class="lv-bar" id="level-bar"></div>
+    </div>
+    <span class="lv-hint" id="level-hint">距离下一级还差一些声望</span>
+  </div>
+
+  <div class="hud-center">
+    <div class="hud-cell big">
+      <span class="hc-k">总资产</span>
+      <span class="hc-v num" id="hud-equity">—</span>
+      <span class="hud-chg num" id="hud-equity-chg">—</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hc-k">可用资金</span>
+      <span class="hc-v num" id="hud-cash">—</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hc-k">已缴税费</span>
+      <span class="hc-v num dim" id="hud-tax">—</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hc-k">融资利息</span>
+      <span class="hc-v num dim" id="hud-interest">—</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hc-k">可抵税亏损</span>
+      <span class="hc-v num dim" id="hud-carry">—</span>
+    </div>
+  </div>
+
+  <div class="hud-right">
+    <div class="rep-box">
+      <span class="rep-k">可用声望</span>
+      <span class="rep-v num" id="hud-rep">0</span>
+      <span class="rep-sub">累计 <b id="hud-rep-total">0</b></span>
+    </div>
+    <div class="status-row">
+      <span class="market-state" id="market-state">😐 震荡市</span>
+      <span class="vol-lamp vol-calm" id="vol-lamp" title="波动状态"></span>
+      <span class="mood" id="hud-mood" style="display:none"></span>
+    </div>
+    <div class="hud-cell small">
+      <span class="hc-k">持股</span>
+      <span class="hc-v num" id="hud-slots">0 / 3</span>
+    </div>
+    <div class="hud-cell small">
+      <span class="hc-k">持仓浮盈</span>
+      <span class="hc-v num" id="hud-unreal">—</span>
+    </div>
+    <div class="hud-cell small">
+      <span class="hc-k">交易日</span>
+      <span class="hc-v num" id="hud-day">第 1 个交易日</span>
+    </div>
+    <button class="hud-btn" id="btn-pause">⏸ 暂停</button>
+  </div>
+</header>
+
+<!-- ══════════════ 标签页 ══════════════ -->
+<nav id="tab-bar"></nav>
+
+<!-- ══════════════ 主板视图 ══════════════ -->
+<main id="view-board" class="view">
+  <section class="panel board-panel">
+    <div class="panel-head">
+      <div class="ph-left">
+        <h2>涨幅榜</h2>
+        <div class="seg-group" id="period-tabs">
+          <button class="seg" data-period="m1">1分钟</button>
+          <button class="seg active" data-period="m3">3分钟</button>
+          <button class="seg" data-period="m10">10分钟</button>
+        </div>
+      </div>
+      <div class="ph-right">
+        <span class="ph-note">点击任意一行看盘</span>
+        <label class="sort-wrap" title="排序方式">
+          <span class="sort-k">排序</span>
+          <select id="board-sort-select" class="sort-select">
+            <option value="change">涨幅从高到低</option>
+            <option value="drop">跌幅从大到小</option>
+            <option value="cap">市值从大到小</option>
+            <option value="capAsc">市值从小到大</option>
+            <option value="price">价格从高到低</option>
+            <option value="amp">振幅从大到小</option>
+            <option value="turnover">换手率从高到低</option>
+            <option value="amount">成交额从高到低</option>
+            <option value="vol">波动率从高到低</option>
+            <option value="limit">涨停优先</option>
+            <option value="code">代码顺序</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="board-scroll">
+      <table class="board-table">
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th class="col-code">代码</th>
+            <th class="col-name">名称</th>
+            <th class="col-ind">行业</th>
+            <th class="col-price num">现价</th>
+            <th class="col-chg num" id="th-chg">近3分</th>
+            <th class="col-hl num">最高</th>
+            <th class="col-lh num">最低</th>
+            <th class="col-cap num">市值</th>
+          </tr>
+        </thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+
+    <div class="board-pager" id="board-pager"></div>
+
+    <div class="industry-bar">
+      <div class="ind-hint" id="industry-hint"></div>
+      <div class="ind-tabs" id="industry-tabs"></div>
+    </div>
+  </section>
+
+  <aside class="side-col">
+    <section class="panel">
+      <div class="panel-head slim">
+        <h3>大盘指数</h3>
+      </div>
+      <div class="index-box">
+        <div class="idx-value num" id="idx-value">1000.00</div>
+        <div class="idx-chg num" id="idx-chg">+0.00%</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head slim">
+        <h3>我的持仓</h3>
+      </div>
+      <div class="pos-scroll" id="position-list"></div>
+    </section>
+  </aside>
+
+  <aside class="news-col">
+    <section class="panel">
+      <div class="panel-head slim">
+        <h3>情报终端</h3>
+        <span class="ph-note">只显示与你相关的消息</span>
+      </div>
+      <div class="news-scroll" id="news-list"></div>
+    </section>
+  </aside>
+</main>
+
+<!-- ══════════════ 个股详情视图 ══════════════ -->
+<main id="view-detail" class="view" style="display:none">
+  <div class="detail-grid">
+
+    <!-- 左：行情 + 图 -->
+    <section class="panel detail-main">
+      <div class="d-head">
+        <div class="d-title">
+          <span class="d-name" id="d-name">—</span>
+          <span class="d-code num" id="d-code">—</span>
+          <span class="d-board tag" id="d-board">—</span>
+          <div class="d-industries" id="d-industries"></div>
+        </div>
+        <div class="d-price-box">
+          <div class="d-price num" id="d-price">—</div>
+          <div class="d-change num" id="d-change">—</div>
+        </div>
+      </div>
+
+      <div class="d-quote-grid" id="d-quote-grid"></div>
+
+      <div class="chart-toolbar">
+        <div class="seg-group" id="chart-tabs">
+          <button class="seg active" data-cmode="min">分时</button>
+          <button class="seg" data-cmode="5m">5分</button>
+          <button class="seg" data-cmode="15m">15分</button>
+          <button class="seg" data-cmode="60m">60分</button>
+          <button class="seg" data-cmode="day">日K</button>
+          <button class="seg" data-cmode="week">周K</button>
+        </div>
+      </div>
+
+      <div class="d-chart" id="d-chart"></div>
+
+      <div class="d-actions" id="d-actions"></div>
+    </section>
+
+    <!-- 右：盘口 + 明细 -->
+    <section class="panel detail-side">
+      <div class="panel-head slim">
+        <h3>五档盘口</h3>
+      </div>
+      <div class="book" id="d-book"></div>
+
+      <div class="panel-head slim">
+        <h3>分时成交</h3>
+      </div>
+      <div class="tape" id="d-tape"></div>
+    </section>
+
+    <!-- 下半部分 -->
+    <section class="panel detail-extra">
+      <div class="extra-grid">
+        <div class="extra-block">
+          <h4>资金流向</h4>
+          <div id="d-flow"></div>
+        </div>
+        <div class="extra-block">
+          <h4>概念标签</h4>
+          <div class="concepts" id="d-concepts"></div>
+        </div>
+      </div>
+
+      <h4>F10 财务</h4>
+      <div class="d-quote-grid" id="d-f10"></div>
+
+      <h4>公司简介</h4>
+      <p class="profile" id="d-profile"></p>
+
+      <h4>股吧</h4>
+      <div class="guba" id="d-guba"></div>
+
+      <div class="disclaimer">
+        本页面所有数据均为游戏虚构内容，不构成任何投资建议。
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ══════════════ 交易弹窗 ══════════════ -->
+<div class="mask" id="trade-mask">
+  <div class="modal trade-modal">
+    <div class="modal-head" id="trade-title">交易</div>
+    <div class="modal-body" id="trade-body"></div>
+    <div class="modal-foot">
+      <button class="big-btn ghost" id="trade-cancel">取消</button>
+      <button class="big-btn buy" id="trade-confirm">确认买入</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 情报详情弹窗 ══════════════ -->
+<div class="mask" id="intel-mask">
+  <div class="modal intel-modal">
+    <div class="modal-head" id="intel-title">情报</div>
+    <div class="modal-body" id="intel-body"></div>
+    <div class="modal-foot" id="intel-foot"></div>
+  </div>
+</div>
+
+<!-- 弹层容器 -->
+<div id="modal-layer"></div>
+<div id="toast-layer"></div>
+
+<!-- ══════════════ 脚本 ══════════════ -->
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/industries.js"></script>
+<script src="js/stocks.js"></script>
+<script src="js/price.js"></script>
+<script src="js/news.js"></script>
+<script src="js/game.js"></script>
+<script src="js/tradepanel.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/detail.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    TradePanel.boot();
+    Detail.boot();
+    UI.boot();
+  });
+</script>
+</body>
+</html>
